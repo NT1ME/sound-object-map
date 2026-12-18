@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sound Object Map</title>
+<meta name="description" content="Plot sound objects on Pierre Schaeffer's typology: entretien across, mass down. Log names, recipes, slice positions and file links.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: a typology chart on graph paper (Schaeffer's grid, entretien across, mass down) with a log of objects beside it. */
+:root {
+  --paper: #eef1f3;
+  --panel: #ffffff;
+  --ink: #18202b;
+  --ink-soft: #4b5664;
+  --rule: #c9d1da;
+  --grid: #dde3ea;
+  --accent: #c94a1c;
+  --accent-ink: #ffffff;
+  --dot: #18202b;
+  --dot-ink: #ffffff;
+  --glass: rgba(255,255,255,0.72);
+  --shadow: 0 10px 30px rgba(24,32,43,0.18);
+  --danger: #b3261e;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #14171c; --panel: #1c2027; --ink: #e8ecf1; --ink-soft: #a3adba;
+    --rule: #333b46; --grid: #262c35; --accent: #f0783f; --accent-ink: #14171c;
+    --dot: #e8ecf1; --dot-ink: #14171c; --glass: rgba(28,32,39,0.74);
+    --shadow: 0 10px 30px rgba(0,0,0,0.5); --danger: #ff8a80; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1440px; margin: 0 auto; padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 18px; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; }
+h1 { font-size: 1.7rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.05rem; }
+.eyebrow { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.note { font-size: 0.85rem; color: var(--ink-soft); }
+.banner { border: 1px solid var(--rule); background: var(--panel); padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; color: var(--ink-soft); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+select, input, textarea { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 7px 10px; min-width: 0; }
+textarea { resize: vertical; min-height: 64px; }
+button { font: inherit; cursor: pointer; border-radius: 6px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); padding: 7px 12px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+button.danger { color: var(--danger); border-color: var(--danger); background: transparent; }
+button.ghost { background: transparent; }
+button:disabled { opacity: 0.5; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mapmeta { font-family: var(--font-data); font-size: 0.8rem; color: var(--ink-soft); display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 0.78rem; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink-soft); }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+@media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.focusbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; font-size: 0.85rem; }
+.focusbar strong { font-family: var(--font-data); color: var(--accent); }
+.cell .code { pointer-events: auto; background: transparent; border: 0; padding: 2px 4px; cursor: zoom-in; }
+.cell .code:hover { color: var(--accent); }
+.chart.focused .cells { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+.chart.focused { background-size: calc(100% / 24) calc(100% / 18); }
+.chart.focused .dot { width: 32px; height: 32px; margin: -16px 0 0 -16px; font-size: 0.78rem; }
+.figure { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.chartgrid { width: 100%; display: grid; grid-template-columns: 74px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 6px; }
+.xlabels { grid-column: 2; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
+.ylabels { grid-row: 2; display: grid; grid-template-rows: repeat(3, 1fr); }
+.axlab { font-family: var(--font-display); font-weight: 600; font-size: 0.9rem; }
+.axsub { font-family: var(--font-data); font-size: 0.68rem; color: var(--ink-soft); letter-spacing: 0.04em; }
+.ylabels > div { display: flex; flex-direction: column; justify-content: center; }
+.chart { position: relative; aspect-ratio: 4 / 3; max-width: 100%; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden;
+  background-color: var(--panel);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: calc(100% / 12) calc(100% / 12); }
+.cells { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); }
+.cell { border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); position: relative; cursor: crosshair; }
+.cell:nth-child(3n) { border-right: 0; }
+.cell:nth-child(n+7) { border-bottom: 0; }
+.cell .code { position: absolute; top: 4px; left: 4px; font-family: var(--font-data); font-size: 0.75rem; color: var(--ink-soft); z-index: 1; }
+.cell:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.dot { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: var(--dot); color: var(--dot-ink); border: 2px solid var(--panel);
+  font-family: var(--font-data); font-size: 0.7rem; font-weight: 500; display: grid; place-items: center; padding: 0; z-index: 2; transition: transform .12s, opacity .12s; }
+.dot:hover { transform: scale(1.15); }
+.dot.sel { background: var(--accent); color: var(--accent-ink); transform: scale(1.2); z-index: 3; }
+.dot.dim { opacity: 0.18; }
+.hint { font-size: 0.8rem; color: var(--ink-soft); }
+.pop { position: absolute; z-index: 5; width: min(300px, 86%); background: var(--glass); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border: 1px solid var(--rule); border-radius: 8px; box-shadow: var(--shadow); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; max-height: 92%; overflow: auto; }
+.pop h3 { font-size: 1rem; }
+.kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; font-size: 0.82rem; }
+.kv dt { color: var(--ink-soft); }
+.kv dd { margin: 0; font-family: var(--font-data); overflow-wrap: anywhere; }
+.pop p { margin: 0; font-size: 0.86rem; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--ink); }
+.list { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.list input { width: 100%; }
+.items { display: flex; flex-direction: column; max-height: 560px; overflow: auto; }
+.item { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; text-align: left; border: 0; border-bottom: 1px solid var(--grid); border-radius: 0; background: transparent; padding: 8px 4px; }
+.item:hover, .item.sel { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.item .pad { font-family: var(--font-data); color: var(--ink-soft); font-size: 0.8rem; }
+.item .nm { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .cd { font-family: var(--font-data); font-size: 0.78rem; color: var(--accent); }
+.empty { font-size: 0.88rem; color: var(--ink-soft); padding: 8px 2px; }
+.overlay { position: fixed; inset: 0; z-index: 20; background: rgba(10,14,20,0.45); display: grid; place-items: center; padding: 16px; padding-top: calc(16px + env(safe-area-inset-top, 0px)); padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+.sheet { background: var(--panel); color: var(--ink); width: min(620px, 100%); max-height: 100%; overflow: auto; border-radius: 10px; border: 1px solid var(--rule); box-shadow: var(--shadow); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.fields .full { grid-column: 1 / -1; }
+@media (max-width: 520px) { .fields { grid-template-columns: minmax(0, 1fr); } }
+label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--ink-soft); min-width: 0; }
+label.f input, label.f textarea, label.f select { color: var(--ink); }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; border-right: 1px solid var(--rule); font-size: 0.82rem; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.timecalc { font-family: var(--font-data); font-size: 0.8rem; color: var(--ink-soft); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+.actions .r { display: flex; gap: 8px; margin-left: auto; }
+footer { font-size: 0.78rem; color: var(--ink-soft); }
+@media (max-width: 600px) { .chart { aspect-ratio: 1 / 1; } }
+@media (prefers-reduced-motion: reduce) { .dot { transition: none; } }
+/* iPad and Apple Pencil */
+.dot { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.chart { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.cell, button, .chip { touch-action: manipulation; }
+.dot.dragging { transform: scale(1.35); z-index: 6; box-shadow: var(--shadow); transition: none; }
+.cell.target { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.ghost { position: absolute; z-index: 4; width: 0; height: 0; pointer-events: none; }
+.ghost .ring { position: absolute; width: 30px; height: 30px; left: -15px; top: -15px; border-radius: 50%; border: 2px dashed var(--accent); }
+.ghost.on-dot .ring { display: none; }
+.ghost .lbl { position: absolute; left: 22px; top: -30px; white-space: nowrap; font-family: var(--font-data); font-size: 0.75rem; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 4px; padding: 2px 7px; box-shadow: var(--shadow); }
+.ghost.below .lbl { top: 18px; }
+.ghost.left .lbl { left: auto; right: 22px; }
+#penBtn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.btnlink { display: inline-flex; align-items: center; min-height: 36px; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--accent); color: var(--accent); text-decoration: none; font-weight: 600; }
+@media (any-pointer: coarse) { .btnlink { min-height: 44px; padding: 9px 14px; } }
+@media (any-pointer: coarse) {
+  body { font-size: 16px; }
+  button, select { min-height: 44px; padding: 9px 14px; }
+  input, textarea, select { font-size: 16px; }
+  input, select { min-height: 44px; }
+  .chip { min-height: 38px; padding: 7px 14px; font-size: 0.85rem; }
+  .dot { width: 38px; height: 38px; margin: -19px 0 0 -19px; font-size: 0.82rem; }
+  .chart.focused .dot { width: 46px; height: 46px; margin: -23px 0 0 -23px; font-size: 0.92rem; }
+  .cell .code { min-height: 0; padding: 8px 10px; font-size: 0.85rem; }
+  .item { padding: 13px 6px; }
+  .seg button { min-height: 46px; }
+  .cell:hover { background: transparent; }
+  .dot:hover { transform: none; }
+  .ghost .lbl { font-size: 0.85rem; }
+}
+@media (min-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr) 340px; } .items { max-height: calc(100dvh - 260px); } }
+@media (orientation: landscape) and (min-width: 1000px) {
+  .chartgrid { --chartw: clamp(480px, calc((100dvh - 380px) * 4 / 3), 100%); }
+  .chart, .xlabels { width: var(--chartw); justify-self: start; }
+}
+@media (orientation: portrait) and (max-width: 1180px) { .layout { grid-template-columns: minmax(0, 1fr); } .items { max-height: 460px; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Solfège of sound objects</div>
+      <h1>Sound Object Map</h1>
+    </div>
+    <div class="toolbar">
+      <label for="mapSel" class="note">Map</label>
+      <select id="mapSel" aria-label="Choose a map"></select>
+      <button id="newMapBtn" type="button">New map</button>
+      <button id="editMapBtn" type="button">Edit map</button>
+      <button id="exportBtn" type="button">Export CSV</button>
+      <button id="exportJsonBtn" type="button">Export map</button>
+      <button id="backupBtn" type="button">Back up all</button>
+      <button id="importBtn" type="button">Import</button>
+      <input id="importFile" type="file" accept=".json,application/json" hidden>
+      <button id="penBtn" type="button" aria-pressed="false" hidden>Pencil plots only: off</button>
+    </div>
+  </header>
+  <div id="banner" class="banner" hidden></div>
+  <div class="mapmeta" id="mapMeta"></div>
+
+  <div class="layout">
+    <section class="figure" aria-label="Typology chart">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <h2>Entretien against mass</h2>
+        <span class="hint" id="countHint"></span>
+      </div>
+      <div class="chips" id="critChips" aria-label="Highlight by criterion"></div>
+      <div class="focusbar" id="focusBar" hidden><span>Zoomed into <strong id="focusCode"></strong> <span id="focusLabel"></span></span><button id="unfocusBtn" type="button">Show all cells</button></div>
+      <div class="chartgrid">
+        <div class="xlabels" id="xlabels"></div>
+        <div class="ylabels" id="ylabels"></div>
+        <div class="chart" id="chart">
+          <div class="cells" id="cells"></div>
+        </div>
+      </div>
+      <div class="hint">Tap an empty spot in a cell to plot a new object there, and tap a dot for its details. Drag a dot to move it: dropping it in another cell reclassifies it. Tap a cell's code to zoom in when it gets crowded. With an Apple Pencil Pro, hover to preview where an object will land.</div>
+    </section>
+
+    <aside class="list" aria-label="Objects in this map">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <h2>Objects</h2>
+        <button id="addBtn" type="button" class="primary">Add object</button>
+      </div>
+      <input id="search" type="search" placeholder="Search name, description, recipe" aria-label="Search objects">
+      <div class="items" id="items"></div>
+    </aside>
+  </div>
+
+  <footer>Cell codes follow Schaeffer's typology shorthand: N tonic (pitched), X complex (noisy), Y varied (shifting); a single prime marks an impulse, a double prime an iterative sound, no mark a sustained one. Slice times are worked out from Simpler's sample positions and the map's sample rate. Maps are saved in this browser on this device: use Back up all now and then, and Import to bring maps to another device.</footer>
+</div>
+
+<div class="overlay" id="overlay" hidden></div>
+
+<script>
+(() => {
+  const ENT = [
+    { k: "impulse", label: "Impulse", sub: "single short event", mark: "′" },
+    { k: "sustained", label: "Sustained", sub: "energy held", mark: "" },
+    { k: "iterative", label: "Iterative", sub: "rapid repetition", mark: "″" },
+  ];
+  const MASS = [
+    { k: "pitched", label: "Pitched", sub: "tonic", code: "N" },
+    { k: "noisy", label: "Noisy", sub: "complex", code: "X" },
+    { k: "shifting", label: "Shifting", sub: "varied", code: "Y" },
+  ];
+  const CRIT = [
+    ["mass", "Mass"], ["dynamics", "Dynamics"], ["timbre", "Harmonic timbre"], ["melodic", "Melodic profile"],
+    ["massprofile", "Mass profile"], ["grain", "Grain"], ["allure", "Allure"], ["space", "Space"],
+  ];
+  const CRIT_LABEL = Object.fromEntries(CRIT);
+  const DATA_KEY = "som-data-v1";
+
+  const st = { canWrite: true, maps: [], objects: [], mapId: null, filter: new Set(), selected: null, focus: null, query: "", loaded: { maps: true, objects: true } };
+  // Chart position of an object: [x, y] in 0..1 of the whole chart, honoring zoom. Null when outside the zoomed cell.
+  const chartPos = (o) => {
+    const ci = ENT.findIndex((e) => e.k === o.entretien), ri = MASS.findIndex((x) => x.k === o.mass);
+    if (ci < 0 || ri < 0) return null;
+    const [hx, hy] = hashPos(o.id);
+    const fx = typeof o.fx === "number" ? o.fx : hx, fy = typeof o.fy === "number" ? o.fy : hy;
+    if (st.focus) return st.focus.ent === o.entretien && st.focus.mass === o.mass ? [fx, fy] : null;
+    return [(ci + fx) / 3, (ri + fy) / 3];
+  };
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === "class") n.className = v;
+      else if (k === "text") n.textContent = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? "" : v);
+    }
+    for (const kid of kids) if (kid != null) n.append(kid);
+    return n;
+  };
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } },
+  };
+  const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  const cellCode = (o) => {
+    const m = MASS.find((x) => x.k === o.mass), e = ENT.find((x) => x.k === o.entretien);
+    return m && e ? m.code + e.mark : "?";
+  };
+  const fmtTime = (samples, sr) => {
+    if (samples == null || samples === "" || !sr) return null;
+    const s = Number(samples) / Number(sr);
+    if (!isFinite(s)) return null;
+    const m = Math.floor(s / 60), sec = s - m * 60;
+    return m + ":" + sec.toFixed(3).padStart(6, "0");
+  };
+  // Slice position: whole number = samples; 2.5 or 2.5s = seconds; 0:02.500 or 0:00:02.5 = clock time. null when empty, undefined when unreadable.
+  const parseSlice = (v, sr) => {
+    const s = String(v == null ? "" : v).trim().replace(/,/g, "");
+    if (!s) return null;
+    let m;
+    if (/^\d+$/.test(s)) return Number(s);
+    if ((m = s.match(/^(\d+(?:\.\d+)?)\s*s$/i)) || (m = s.match(/^(\d*\.\d+)$/))) return Math.round(Number(m[1]) * sr);
+    if ((m = s.match(/^(\d+):(\d{1,2}(?:\.\d+)?)$/))) return Math.round((Number(m[1]) * 60 + Number(m[2])) * sr);
+    if ((m = s.match(/^(\d+):(\d{1,2}):(\d{1,2}(?:\.\d+)?)$/))) return Math.round((Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3])) * sr);
+    return undefined;
+  };
+  const clampF = (v) => Math.min(0.96, Math.max(0.04, v));
+  const currentMap = () => st.maps.find((m) => m.id === st.mapId) || null;
+  const mapObjects = () => st.objects.filter((o) => o.mapId === st.mapId);
+  const hashPos = (id) => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return [0.25 + ((h % 1000) / 1000) * 0.5, 0.3 + (((h >> 10) % 1000) / 1000) * 0.5]; };
+
+  function showBanner(text) { const b = $("banner"); if (text) { b.textContent = text; b.hidden = false; } else b.hidden = true; }
+
+  // ---------- chart scaffolding ----------
+  function renderCells() {
+    const ents = st.focus ? ENT.filter((e) => e.k === st.focus.ent) : ENT;
+    const masses = st.focus ? MASS.filter((m) => m.k === st.focus.mass) : MASS;
+    const xl = $("xlabels"); xl.replaceChildren(); xl.style.gridTemplateColumns = "repeat(" + ents.length + ", 1fr)";
+    ents.forEach((e) => xl.append(el("div", {}, el("div", { class: "axlab", text: e.label }), el("div", { class: "axsub", text: e.sub }))));
+    const yl = $("ylabels"); yl.replaceChildren(); yl.style.gridTemplateRows = "repeat(" + masses.length + ", 1fr)";
+    masses.forEach((m) => yl.append(el("div", {}, el("div", { class: "axlab", text: m.label }), el("div", { class: "axsub", text: m.sub }))));
+    $("chart").classList.toggle("focused", !!st.focus);
+    const fb = $("focusBar"); fb.hidden = !st.focus;
+    if (st.focus) { const m = masses[0], e = ents[0]; $("focusCode").textContent = m.code + e.mark; $("focusLabel").textContent = e.label + ", " + m.label; }
+    const cells = $("cells"); cells.replaceChildren();
+    masses.forEach((m) => ents.forEach((e) => {
+      const code = el("button", { type: "button", class: "code", text: m.code + e.mark, title: st.focus ? "Show all cells" : "Zoom into " + e.label + ", " + m.label });
+      code.addEventListener("click", (ev) => { ev.stopPropagation(); st.focus = st.focus ? null : { mass: m.k, ent: e.k }; st.selected = null; render(); });
+      const c = el("div", { class: "cell", "data-mass": m.k, "data-ent": e.k, title: e.label + " · " + m.label }, code);
+      c.addEventListener("click", (ev) => {
+        if (ev.target.closest(".dot") || st.justDragged) return;
+        if (st.selected) { st.selected = null; render(); return; }
+        if (st.penOnly && st.lastPointer === "touch") return;
+        if (!st.mapId) { openMapForm(null); return; }
+        const r = c.getBoundingClientRect();
+        const fx = Math.min(0.96, Math.max(0.04, (ev.clientX - r.left) / r.width));
+        const fy = Math.min(0.96, Math.max(0.04, (ev.clientY - r.top) / r.height));
+        openObjectForm(null, { entretien: e.k, mass: m.k, fx, fy });
+      });
+      cells.append(c);
+    }));
+  }
+  function buildAxes() {
+    const chips = $("critChips");
+    CRIT.forEach(([k, label]) => {
+      const b = el("button", { type: "button", class: "chip", "aria-pressed": "false", text: label });
+      b.addEventListener("click", () => { st.filter.has(k) ? st.filter.delete(k) : st.filter.add(k); b.setAttribute("aria-pressed", st.filter.has(k)); render(); });
+      chips.append(b);
+    });
+  }
+
+  // ---------- render ----------
+  function render() {
+    renderMapSelect();
+    renderMeta();
+    renderCells();
+    renderDots();
+    renderList();
+    renderPop();
+  }
+  function renderMapSelect() {
+    const sel = $("mapSel");
+    sel.replaceChildren();
+    if (!st.maps.length) sel.append(el("option", { value: "", text: "No maps yet" }));
+    st.maps.forEach((m) => sel.append(el("option", { value: m.id, text: m.name || "Untitled map" })));
+    sel.value = st.mapId || "";
+    $("editMapBtn").disabled = !st.mapId;
+    $("addBtn").disabled = !st.mapId;
+    $("exportBtn").disabled = !st.mapId;
+    $("exportJsonBtn").disabled = !st.mapId;
+    $("backupBtn").disabled = !st.maps.length;
+  }
+  function renderMeta() {
+    const meta = $("mapMeta"); meta.replaceChildren();
+    const m = currentMap();
+    if (!m) { meta.append(el("span", { text: "Make a map for a sample file (or any collection of objects), then plot each sound object on it." })); return; }
+    if (m.sourceFile) meta.append(el("span", { text: "Source: " + m.sourceFile }));
+    if (m.libraryFolder) meta.append(el("span", { text: "Library: " + m.libraryFolder }));
+    meta.append(el("span", { text: (m.sampleRate || 48000) / 1000 + " kHz" }));
+    if (m.note) meta.append(el("span", { text: m.note }));
+  }
+  function renderDots() {
+    $("chart").querySelectorAll(".dot").forEach((d) => d.remove());
+    const objs = mapObjects();
+    $("countHint").textContent = objs.length ? objs.length + (objs.length === 1 ? " object" : " objects") : "";
+    const chart = $("chart");
+    objs.forEach((o) => {
+      const pos = chartPos(o);
+      if (!pos) return;
+      const crit = Array.isArray(o.criteria) ? o.criteria : [];
+      const dim = st.filter.size && ![...st.filter].every((k) => crit.includes(k));
+      const d = el("button", {
+        type: "button", class: "dot" + (st.selected === o.id ? " sel" : "") + (dim ? " dim" : ""),
+        title: o.name || "Untitled object", "aria-label": (o.name || "Untitled object") + ", " + cellCode(o),
+        text: o.pad != null && o.pad !== "" ? String(o.pad) : "•",
+      });
+      d.style.left = (pos[0] * 100) + "%";
+      d.style.top = (pos[1] * 100) + "%";
+      d.addEventListener("click", (ev) => { ev.stopPropagation(); if (st.justDragged) { st.justDragged = false; return; } st.selected = st.selected === o.id ? null : o.id; render(); });
+      if (st.canWrite) attachDrag(d, o);
+      chart.append(d);
+    });
+  }
+  // Drag a dot with finger or Pencil; dropping it in another cell reclassifies it.
+  function attachDrag(d, o) {
+    const chart = $("chart");
+    let start = null, dragging = false, target = null;
+    const locate = (ev) => {
+      const r = chart.getBoundingClientRect();
+      const px = Math.min(0.999, Math.max(0, (ev.clientX - r.left) / r.width));
+      const py = Math.min(0.999, Math.max(0, (ev.clientY - r.top) / r.height));
+      if (st.focus) return { px: clampF(px), py: clampF(py), ent: st.focus.ent, mass: st.focus.mass, fx: clampF(px), fy: clampF(py) };
+      const ci = Math.floor(px * 3), ri = Math.floor(py * 3);
+      const fx = clampF(px * 3 - ci), fy = clampF(py * 3 - ri);
+      return { px: (ci + fx) / 3, py: (ri + fy) / 3, ent: ENT[ci].k, mass: MASS[ri].k, fx, fy };
+    };
+    d.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== 0) return;
+      start = { x: ev.clientX, y: ev.clientY, id: ev.pointerId }; dragging = false; target = null;
+      try { d.setPointerCapture(ev.pointerId); } catch {}
+    });
+    d.addEventListener("pointermove", (ev) => {
+      if (!start || ev.pointerId !== start.id) return;
+      if (!dragging) {
+        if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 6) return;
+        dragging = true; st.dragging = true; d.classList.add("dragging"); hideGhost();
+        chart.querySelectorAll(".pop").forEach((p) => p.remove());
+      }
+      ev.preventDefault();
+      target = locate(ev);
+      d.style.left = target.px * 100 + "%"; d.style.top = target.py * 100 + "%";
+      $("cells").querySelectorAll(".cell").forEach((c) => c.classList.toggle("target", c.dataset.ent === target.ent && c.dataset.mass === target.mass));
+    });
+    const end = (ev, cancel) => {
+      if (!start || ev.pointerId !== start.id) return;
+      start = null;
+      $("cells").querySelectorAll(".cell.target").forEach((c) => c.classList.remove("target"));
+      if (!dragging) return;
+      dragging = false; st.dragging = false; d.classList.remove("dragging");
+      st.justDragged = true; setTimeout(() => { st.justDragged = false; }, 450);
+      if (cancel || !target) { render(); return; }
+      const moved = target.ent !== o.entretien || target.mass !== o.mass;
+      const { id, ...rest } = o;
+      try {
+        saveObject(o.id, { ...rest, entretien: target.ent, mass: target.mass, fx: target.fx, fy: target.fy, updatedAt: new Date().toISOString() });
+        if (moved) {
+          const e = ENT.find((x) => x.k === target.ent), m = MASS.find((x) => x.k === target.mass);
+          showBanner("Moved " + (o.name || "object") + " to " + m.code + e.mark + " (" + e.label + ", " + m.label + ").");
+          setTimeout(() => { if ($("banner").textContent.startsWith("Moved ")) showBanner(""); }, 4000);
+        }
+      } catch (err) { showBanner("Couldn't move it: " + ((err && err.message) || "try again.")); }
+      render();
+    };
+    d.addEventListener("pointerup", (ev) => end(ev, false));
+    d.addEventListener("pointercancel", (ev) => end(ev, true));
+  }
+
+  // Hover preview for Apple Pencil Pro (and a mouse): where a new object would land, or which object is under the tip.
+  function hideGhost() { const g = $("ghost"); if (g) g.hidden = true; }
+  function setupHover() {
+    const chart = $("chart");
+    const g = el("div", { id: "ghost", class: "ghost", hidden: true, "aria-hidden": "true" }, el("span", { class: "ring" }), el("span", { class: "lbl" }));
+    chart.append(g);
+    chart.addEventListener("pointermove", (ev) => {
+      if (ev.pointerType === "touch" || ev.buttons || st.dragging) { g.hidden = true; return; }
+      if (ev.target.closest(".pop, .code")) { g.hidden = true; return; }
+      const r = chart.getBoundingClientRect();
+      const px = (ev.clientX - r.left) / r.width, py = (ev.clientY - r.top) / r.height;
+      if (px < 0 || px > 1 || py < 0 || py > 1) { g.hidden = true; return; }
+      const dot = ev.target.closest(".dot");
+      let text;
+      if (dot) text = dot.getAttribute("aria-label") || "";
+      else {
+        const e = st.focus ? ENT.find((x) => x.k === st.focus.ent) : ENT[Math.min(2, Math.floor(px * 3))];
+        const m = st.focus ? MASS.find((x) => x.k === st.focus.mass) : MASS[Math.min(2, Math.floor(py * 3))];
+        const code = m.code + e.mark + "  " + e.label + ", " + m.label;
+        text = st.mapId ? "Plot here: " + code : code;
+      }
+      g.classList.toggle("on-dot", !!dot);
+      g.classList.toggle("below", py < 0.12);
+      g.classList.toggle("left", px > 0.7);
+      g.querySelector(".lbl").textContent = text;
+      g.style.left = px * 100 + "%"; g.style.top = py * 100 + "%";
+      g.hidden = false;
+    });
+    chart.addEventListener("pointerleave", () => { g.hidden = true; });
+  }
+
+  function renderList() {
+    const box = $("items"); box.replaceChildren();
+    if (!st.mapId) { box.append(el("div", { class: "empty", text: "No map selected yet. Use New map to start one for a sample file." })); return; }
+    const q = st.query.trim().toLowerCase();
+    const objs = mapObjects()
+      .filter((o) => !q || [o.name, o.description, o.recipe, o.location].some((v) => String(v || "").toLowerCase().includes(q)))
+      .sort((a, b) => (Number(a.pad) || 1e9) - (Number(b.pad) || 1e9) || String(a.name).localeCompare(String(b.name)));
+    if (!objs.length) { box.append(el("div", { class: "empty", text: q ? "No objects match that search." : "No objects on this map yet. Tap a spot on the chart, or Add object." })); return; }
+    objs.forEach((o) => {
+      const b = el("button", { type: "button", class: "item" + (st.selected === o.id ? " sel" : "") },
+        el("span", { class: "pad", text: o.pad != null && o.pad !== "" ? "#" + o.pad : "–" }),
+        el("span", { class: "nm", text: o.name || "Untitled object" }),
+        el("span", { class: "cd", text: cellCode(o) }));
+      b.addEventListener("click", () => {
+        st.selected = o.id;
+        if (st.focus && (st.focus.mass !== o.mass || st.focus.ent !== o.entretien)) st.focus = { mass: o.mass, ent: o.entretien };
+        render();
+      });
+      box.append(b);
+    });
+  }
+  function renderPop() {
+    $("chart").querySelectorAll(".pop").forEach((p) => p.remove());
+    const o = st.objects.find((x) => x.id === st.selected && x.mapId === st.mapId);
+    if (!o) return;
+    const m = currentMap() || {};
+    const sr = m.sampleRate || 48000;
+    const ci = ENT.findIndex((e) => e.k === o.entretien), ri = MASS.findIndex((x) => x.k === o.mass);
+    const e = ENT[ci], ms = MASS[ri];
+    const kv = el("dl", { class: "kv" });
+    const add = (k, v) => { if (v == null || v === "") return; kv.append(el("dt", { text: k }), el("dd", { text: v })); };
+    add("Type", cellCode(o) + "  " + (e ? e.label : "") + ", " + (ms ? ms.label : ""));
+    if (o.pad != null && o.pad !== "") add("Pad", (o.track ? o.track + ", " : "") + "#" + o.pad);
+    const t1 = fmtTime(o.startSample, sr), t2 = fmtTime(o.endSample, sr);
+    if (t1 || t2) {
+      let s = (t1 || "?") + " to " + (t2 || "?");
+      if (o.startSample != null && o.endSample != null && o.endSample !== "" && o.startSample !== "") s += "  (" + ((Number(o.endSample) - Number(o.startSample)) / sr).toFixed(3) + " s)";
+      add("Slice", s);
+    }
+    add("File", o.location);
+    const isLink = o.location && /^https:\/\//i.test(o.location);
+    const crit = (Array.isArray(o.criteria) ? o.criteria : []).map((k) => el("span", { class: "tag", text: CRIT_LABEL[k] || k }));
+    const pop = el("div", { class: "pop", role: "dialog", "aria-label": o.name || "Object details" },
+      el("div", { class: "row", style: "justify-content:space-between;align-items:flex-start;flex-wrap:nowrap" },
+        el("h3", { text: o.name || "Untitled object" }),
+        el("button", { type: "button", class: "ghost", "aria-label": "Close details", text: "✕", onclick: (ev) => { ev.stopPropagation(); st.selected = null; render(); } })),
+      crit.length ? el("div", { class: "row" }, ...crit) : null,
+      o.description ? el("p", { text: o.description }) : null,
+      o.recipe ? el("p", { class: "note", text: "Recipe: " + o.recipe }) : null,
+      kv,
+      el("div", { class: "row" },
+        isLink ? el("a", { class: "btnlink", href: o.location, target: "_blank", rel: "noopener", text: "Open file", onclick: (ev) => ev.stopPropagation() }) : null,
+        o.location && !isLink ? el("button", { type: "button", text: "Copy file location", onclick: (ev) => { ev.stopPropagation(); copyText(o.location, ev.currentTarget); } }) : null,
+        st.canWrite ? el("button", { type: "button", class: "primary", text: "Edit", onclick: (ev) => { ev.stopPropagation(); openObjectForm(o); } }) : null),
+    );
+    pop.addEventListener("click", (ev) => ev.stopPropagation());
+    const chart = $("chart");
+    chart.append(pop);
+    const pos = chartPos(o) || [0.5, 0.5];
+    const cx = pos[0], cy = pos[1];
+    const W = chart.clientWidth, H = chart.clientHeight, pw = pop.offsetWidth, ph = pop.offsetHeight;
+    let left = cx * W + 20; if (left + pw > W - 6) left = cx * W - pw - 20; left = Math.max(6, Math.min(left, W - pw - 6));
+    let top = cy * H - ph / 2; top = Math.max(6, Math.min(top, H - ph - 6));
+    pop.style.left = left + "px"; pop.style.top = top + "px";
+  }
+  async function copyText(text, btn) {
+    try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; setTimeout(() => (btn.textContent = "Copy file location"), 1400); }
+    catch { const r = document.createRange(); const n = btn.parentElement.parentElement.querySelector(".kv"); if (n) { r.selectNodeContents(n); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } btn.textContent = "Select and copy"; }
+  }
+
+  // ---------- forms ----------
+  function closeOverlay() { const o = $("overlay"); o.hidden = true; o.replaceChildren(); }
+  function field(label, input, full) { return el("label", { class: "f" + (full ? " full" : "") }, el("span", { text: label }), input); }
+  function seg(options, value, onPick) {
+    const wrap = el("div", { class: "seg", role: "group" });
+    options.forEach((op) => {
+      const b = el("button", { type: "button", "aria-pressed": String(op.k === value), text: op.label });
+      b.addEventListener("click", () => { wrap.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", "false")); b.setAttribute("aria-pressed", "true"); onPick(op.k); });
+      wrap.append(b);
+    });
+    return wrap;
+  }
+
+  function openObjectForm(obj, preset = {}) {
+    if (!st.canWrite) return;
+    const m = currentMap() || {};
+    const o = obj ? { ...obj, criteria: [...(obj.criteria || [])] } : { id: uid(), mapId: st.mapId, entretien: "sustained", mass: "noisy", criteria: [], ...preset };
+    const sr = m.sampleRate || 48000;
+    const name = el("input", { id: "f-name", value: o.name || "", placeholder: "Devil voice" });
+    const pad = el("input", { id: "f-pad", type: "number", min: "0", value: o.pad ?? "" });
+    const track = el("input", { id: "f-track", value: o.track || "", placeholder: "Rack 1" });
+    const desc = el("textarea", { id: "f-desc", placeholder: "What it sounds like, and what evolves over its length" }); desc.value = o.description || "";
+    const recipe = el("textarea", { id: "f-recipe", placeholder: "Reversed, down 18 semitones, MF-108M robot voice…" }); recipe.value = o.recipe || "";
+    const loc = el("input", { id: "f-loc", value: o.location || "", placeholder: (m.libraryFolder ? m.libraryFolder + "/" : "") + "pad04-devil-voice.wav" });
+    const s1 = el("input", { id: "f-s1", type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "96000 or 0:02.000", value: o.startSample ?? "" });
+    const s2 = el("input", { id: "f-s2", type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "120000 or 0:02.500", value: o.endSample ?? "" });
+    const calc = el("div", { class: "timecalc full" });
+    const upd = () => {
+      const p1 = parseSlice(s1.value, sr), p2 = parseSlice(s2.value, sr);
+      if (p1 === undefined || p2 === undefined) { calc.textContent = "Use samples (96000), seconds (2.5) or minutes and seconds (0:02.500)."; return; }
+      const a = fmtTime(p1, sr), b = fmtTime(p2, sr);
+      calc.textContent = a || b ? "At " + sr / 1000 + " kHz: " + (a || "?") + " to " + (b || "?") + (p1 != null && p2 != null ? " (" + ((p2 - p1) / sr).toFixed(3) + " s, " + (p2 - p1) + " samples)" : "") : "Type Simpler's position in samples, or a time from your editor such as 0:02.350. It's saved as samples.";
+    };
+    s1.addEventListener("input", upd); s2.addEventListener("input", upd); upd();
+    const critWrap = el("div", { class: "chips full" });
+    CRIT.forEach(([k, label]) => {
+      const b = el("button", { type: "button", class: "chip", "aria-pressed": String(o.criteria.includes(k)), text: label });
+      b.addEventListener("click", () => { const i = o.criteria.indexOf(k); i >= 0 ? o.criteria.splice(i, 1) : o.criteria.push(k); b.setAttribute("aria-pressed", String(i < 0)); });
+      critWrap.append(b);
+    });
+    const err = el("div", { class: "note", role: "status" });
+    let confirmDel = false;
+    const delBtn = obj ? el("button", { type: "button", class: "danger", text: "Delete" }) : null;
+    if (delBtn) delBtn.addEventListener("click", () => {
+      if (!confirmDel) { confirmDel = true; delBtn.textContent = "Delete for good?"; return; }
+      try { removeObject(o.id); st.selected = null; closeOverlay(); render(); } catch (e) { err.textContent = "Couldn't delete: " + (e && e.message ? e.message : "try again."); }
+    });
+    const save = el("button", { type: "button", class: "primary", text: obj ? "Save changes" : "Plot object" });
+    save.addEventListener("click", () => {
+      const toNum = (v) => (v === "" || v == null ? null : Number(v));
+      const out = {
+        mapId: o.mapId, name: name.value.trim(), pad: toNum(pad.value), track: track.value.trim(),
+        entretien: o.entretien, mass: o.mass, criteria: [...o.criteria],
+        description: desc.value.trim(), recipe: recipe.value.trim(), location: loc.value.trim(),
+        startSample: parseSlice(s1.value, sr) ?? null, endSample: parseSlice(s2.value, sr) ?? null,
+        fx: typeof o.fx === "number" ? o.fx : hashPos(o.id)[0], fy: typeof o.fy === "number" ? o.fy : hashPos(o.id)[1],
+        createdAt: o.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString(),
+      };
+      if (parseSlice(s1.value, sr) === undefined || parseSlice(s2.value, sr) === undefined) { err.textContent = "Slice positions take samples (96000), seconds (2.5) or minutes and seconds (0:02.500)."; return; }
+      if (!out.name) { err.textContent = "Give the object a name so you can find it later."; name.focus(); return; }
+      try { saveObject(o.id, out); st.selected = o.id; closeOverlay(); render(); }
+      catch (e) { err.textContent = "Couldn't save: " + ((e && e.message) || "try again."); }
+    });
+    const sheet = el("div", { class: "sheet", role: "dialog", "aria-modal": "true", "aria-label": obj ? "Edit object" : "New object" },
+      el("h2", { text: obj ? "Edit sound object" : "New sound object" }),
+      el("div", { class: "fields" },
+        field("Name", name, true),
+        field("Entretien", seg(ENT, o.entretien, (k) => (o.entretien = k)), true),
+        field("Mass", seg(MASS, o.mass, (k) => (o.mass = k)), true),
+        el("div", { class: "f full" }, el("span", { class: "note", text: "Most significant criteria" }), critWrap),
+        field("Description", desc, true),
+        field("Recipe", recipe, true),
+        field("Pad number", pad),
+        field("Track or rack", track),
+        field("Slice start", s1),
+        field("Slice end", s2),
+        calc,
+        field("File: library path, or an iCloud link (https://www.icloud.com/...) to open it from here", loc, true),
+      ),
+      err,
+      el("div", { class: "actions" }, delBtn, el("div", { class: "r" }, el("button", { type: "button", text: "Cancel", onclick: closeOverlay }), save)),
+    );
+    const ov = $("overlay"); ov.replaceChildren(sheet); ov.hidden = false;
+    ov.onclick = (ev) => { if (ev.target === ov) closeOverlay(); };
+    name.focus();
+  }
+
+  function openMapForm(map) {
+    if (!st.canWrite) return;
+    const mm = map ? { ...map } : { id: uid(), sampleRate: 48000 };
+    const name = el("input", { id: "m-name", value: mm.name || "", placeholder: "EMI Radio, file one" });
+    const src = el("input", { id: "m-src", value: mm.sourceFile || "", placeholder: "emi-radio-01.wav" });
+    const lib = el("input", { id: "m-lib", value: mm.libraryFolder || "", placeholder: "Sound Objects/EMI Radio 01" });
+    const sr = el("select", { id: "m-sr" }); [44100, 48000, 88200, 96000].forEach((v) => sr.append(el("option", { value: v, text: v / 1000 + " kHz" }))); sr.value = String(mm.sampleRate || 48000);
+    const note = el("input", { id: "m-note", value: mm.note || "", placeholder: "Optional note" });
+    const err = el("div", { class: "note", role: "status" });
+    let confirmDel = false;
+    const delBtn = map ? el("button", { type: "button", class: "danger", text: "Delete map" }) : null;
+    if (delBtn) delBtn.addEventListener("click", () => {
+      const n = st.objects.filter((o) => o.mapId === mm.id).length;
+      if (!confirmDel) { confirmDel = true; delBtn.textContent = n ? "Delete map and its " + n + " objects?" : "Delete for good?"; return; }
+      try { removeMap(mm.id); closeOverlay(); render(); } catch (e) { err.textContent = "Couldn't delete: " + ((e && e.message) || "try again."); }
+    });
+    const save = el("button", { type: "button", class: "primary", text: map ? "Save map" : "Create map" });
+    save.addEventListener("click", () => {
+      const out = { name: name.value.trim(), sourceFile: src.value.trim(), libraryFolder: lib.value.trim(), sampleRate: Number(sr.value), note: note.value.trim(), createdAt: mm.createdAt || new Date().toISOString() };
+      if (!out.name) { err.textContent = "Name the map, usually after its sample file."; name.focus(); return; }
+      try { saveMap(mm.id, out); st.mapId = mm.id; store.set("som-map", mm.id); closeOverlay(); render(); }
+      catch (e) { err.textContent = "Couldn't save: " + ((e && e.message) || "try again."); }
+    });
+    const sheet = el("div", { class: "sheet", role: "dialog", "aria-modal": "true", "aria-label": map ? "Edit map" : "New map" },
+      el("h2", { text: map ? "Edit map" : "New map" }),
+      el("p", { class: "note", style: "margin:0", text: "One map per sample file, or any collection of objects you want to plot together." }),
+      el("div", { class: "fields" },
+        field("Map name", name, true), field("Source file", src), field("Sample rate", sr),
+        field("Library folder", lib, true), field("Note", note, true)),
+      err,
+      el("div", { class: "actions" }, delBtn, el("div", { class: "r" }, el("button", { type: "button", text: "Cancel", onclick: closeOverlay }), save)),
+    );
+    const ov = $("overlay"); ov.replaceChildren(sheet); ov.hidden = false;
+    ov.onclick = (ev) => { if (ev.target === ov) closeOverlay(); };
+    name.focus();
+  }
+
+  // ---------- persistence (this browser's storage) ----------
+  function persist() {
+    const ok = store.set(DATA_KEY, JSON.stringify({ maps: st.maps, objects: st.objects }));
+    if (!ok) showBanner("This browser isn't saving right now (private browsing or storage full). Use Back up all so nothing is lost.");
+  }
+  function loadAll() {
+    try {
+      const raw = store.get(DATA_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      st.maps = Array.isArray(data.maps) ? data.maps : [];
+      st.objects = Array.isArray(data.objects) ? data.objects : [];
+      sortMaps();
+    } catch { showBanner("Saved maps in this browser couldn't be read. Import a backup to restore them."); }
+  }
+  function saveObject(id, data) {
+    const i = st.objects.findIndex((o) => o.id === id);
+    if (i >= 0) st.objects[i] = { id, ...data }; else st.objects.push({ id, ...data });
+    persist();
+  }
+  function removeObject(id) {
+    st.objects = st.objects.filter((o) => o.id !== id);
+    persist();
+  }
+  function saveMap(id, data) {
+    const i = st.maps.findIndex((m) => m.id === id);
+    if (i >= 0) st.maps[i] = { id, ...data }; else st.maps.push({ id, ...data });
+    sortMaps();
+    persist();
+  }
+  function removeMap(id) {
+    st.objects = st.objects.filter((o) => o.mapId !== id);
+    st.maps = st.maps.filter((m) => m.id !== id);
+    st.mapId = st.maps[0] ? st.maps[0].id : null;
+    persist();
+  }
+  function sortMaps() { st.maps.sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || ""))); }
+  function pickMap() {
+    if (st.mapId && st.maps.some((m) => m.id === st.mapId)) return;
+    const saved = store.get("som-map");
+    st.mapId = saved && st.maps.some((m) => m.id === saved) ? saved : (st.maps[0] ? st.maps[0].id : null);
+  }
+
+  // ---------- export ----------
+  const fileSafe = (s) => String(s || "sound-objects").replace(/[^\w.-]+/g, "-").replace(/-+/g, "-");
+  function download(filename, text, type) {
+    const blob = new Blob([text], { type });
+    const url = URL.createObjectURL(blob);
+    const a = el("a", { href: url, download: filename });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  function toCSV() {
+    const m = currentMap() || {}; const sr = m.sampleRate || 48000;
+    const head = ["pad", "name", "code", "entretien", "mass", "criteria", "description", "recipe", "start_samples", "end_samples", "start_time", "end_time", "track", "file"];
+    const q = (v) => { const s = v == null ? "" : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const rows = mapObjects().sort((a, b) => (Number(a.pad) || 1e9) - (Number(b.pad) || 1e9)).map((o) => [
+      o.pad, o.name, cellCode(o), o.entretien, o.mass, (o.criteria || []).map((k) => CRIT_LABEL[k] || k).join("; "), o.description, o.recipe,
+      o.startSample, o.endSample, fmtTime(o.startSample, sr), fmtTime(o.endSample, sr), o.track, o.location].map(q).join(","));
+    return [head.join(","), ...rows].join("\n");
+  }
+  function importPayload(data) {
+    if (data && data.format === "sound-object-map" && data.map && Array.isArray(data.objects)) {
+      const { id: mid, ...mapBody } = data.map;
+      if (!mid) throw new Error("The map in that file has no id.");
+      saveMap(mid, mapBody);
+      for (const o of data.objects) { const { id, ...body } = o; if (id) saveObject(id, { ...body, mapId: mid }); }
+      return { mapId: mid, text: "Imported " + (mapBody.name || "map") + " with " + data.objects.length + " objects." };
+    }
+    if (data && data.format === "sound-object-map-backup" && Array.isArray(data.maps) && Array.isArray(data.objects)) {
+      for (const m of data.maps) { const { id, ...body } = m; if (id) saveMap(id, body); }
+      for (const o of data.objects) { const { id, ...body } = o; if (id) saveObject(id, body); }
+      return { mapId: data.maps[0] ? data.maps[0].id : null, text: "Restored " + data.maps.length + " maps and " + data.objects.length + " objects." };
+    }
+    throw new Error("That file isn't a Sound Object Map export or backup.");
+  }
+
+  // ---------- wiring ----------
+  $("mapSel").addEventListener("change", (e) => { st.mapId = e.target.value || null; st.selected = null; store.set("som-map", st.mapId || ""); render(); });
+  $("newMapBtn").addEventListener("click", () => openMapForm(null));
+  $("editMapBtn").addEventListener("click", () => { const m = currentMap(); if (m) openMapForm(m); });
+  $("addBtn").addEventListener("click", () => openObjectForm(null));
+  $("search").addEventListener("input", (e) => { st.query = e.target.value; renderList(); });
+  $("unfocusBtn").addEventListener("click", () => { st.focus = null; st.selected = null; render(); });
+  $("exportBtn").addEventListener("click", () => {
+    const m = currentMap(); if (!m) return;
+    download(fileSafe(m.name) + ".csv", toCSV(), "text/csv");
+  });
+  $("exportJsonBtn").addEventListener("click", () => {
+    const m = currentMap(); if (!m) return;
+    const payload = { format: "sound-object-map", version: 1, exportedAt: new Date().toISOString(), map: m, objects: mapObjects() };
+    download(fileSafe(m.name) + ".json", JSON.stringify(payload, null, 2), "application/json");
+  });
+  $("backupBtn").addEventListener("click", () => {
+    const payload = { format: "sound-object-map-backup", version: 1, exportedAt: new Date().toISOString(), maps: st.maps, objects: st.objects };
+    download("sound-object-maps-backup-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify(payload, null, 2), "application/json");
+  });
+  $("importBtn").addEventListener("click", () => $("importFile").click());
+  $("importFile").addEventListener("change", async (ev) => {
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = "";
+    if (!f) return;
+    try {
+      const res = importPayload(JSON.parse(await f.text()));
+      if (res.mapId) { st.mapId = res.mapId; store.set("som-map", res.mapId); }
+      st.focus = null; st.selected = null;
+      showBanner(res.text);
+      render();
+    } catch (e) { showBanner("Couldn't import: " + ((e && e.message) || "the file couldn't be read.")); }
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("overlay").hidden) closeOverlay(); else if (st.selected) { st.selected = null; render(); } } });
+  window.addEventListener("resize", () => { if (st.selected) renderPop(); });
+
+  buildAxes();
+  setupHover();
+  $("cells").addEventListener("pointerdown", (e) => { st.lastPointer = e.pointerType; }, true);
+  st.penOnly = store.get("som-pen") === "1";
+  const penBtn = $("penBtn");
+  const syncPen = () => {
+    penBtn.setAttribute("aria-pressed", String(st.penOnly));
+    penBtn.textContent = "Pencil plots only: " + (st.penOnly ? "on" : "off");
+    penBtn.title = st.penOnly ? "Finger taps select and deselect; only the Pencil plots new objects" : "Fingers and Pencil both plot new objects";
+  };
+  try { penBtn.hidden = !matchMedia("(any-pointer: coarse)").matches; } catch {}
+  syncPen();
+  penBtn.addEventListener("click", () => { st.penOnly = !st.penOnly; store.set("som-pen", st.penOnly ? "1" : "0"); syncPen(); });
+
+  loadAll();
+  pickMap();
+  render();
+})();
+</script>
+</body>
+</html>
